@@ -9,9 +9,17 @@
 
 class PrivilegedDaemon {
 public:
+    enum class StartStatus {
+        Ok,
+        Cancelled,
+        Error
+    };
+
     static PrivilegedDaemon &instance();
 
-    bool start();
+    StartStatus startWithStatus();
+
+    bool start() { return startWithStatus() == StartStatus::Ok; }
 
     void stop();
 

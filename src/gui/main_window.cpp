@@ -23,7 +23,6 @@ void MainWindow::show() {
   gtk_widget_show_all(m_window);
   m_lastPanedPosition = static_cast<int>(Settings::instance().windowHeight() * 0.62);
   gtk_paned_set_position(GTK_PANED(m_mainPaned), m_lastPanedPosition);
-  PrivilegedDaemon::instance().start();
 }
 
 void MainWindow::reloadUi() {

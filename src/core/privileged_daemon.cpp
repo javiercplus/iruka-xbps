@@ -24,7 +24,8 @@ std::string helperPath() {
     return p + "iruka-helper";
 }
 
-const char *kDoneMarker = "__IRUKA_DONE__";
+const char *kReadyMarker = "__IRUKA_READY__\n";
+const char *kDoneMarker  = "__IRUKA_DONE__";
 
 }
 
@@ -33,20 +34,20 @@ PrivilegedDaemon &PrivilegedDaemon::instance() {
     return inst;
 }
 
-bool PrivilegedDaemon::start() {
+PrivilegedDaemon::StartStatus PrivilegedDaemon::startWithStatus() {
     std::lock_guard<std::mutex> lock(m_startMutex);
-    if (m_inFd >= 0) return true;
+    if (m_inFd >= 0) return StartStatus::Ok;
 
     std::string helper = helperPath();
-    if (access(helper.c_str(), X_OK) != 0) return false;
+    if (access(helper.c_str(), X_OK) != 0) return StartStatus::Error;
 
     int inPipe[2]  = { -1, -1 };
     int outPipe[2] = { -1, -1 };
-    if (pipe(inPipe) != 0) return false;
+    if (pipe(inPipe) != 0) return StartStatus::Error;
     if (pipe(outPipe) != 0) {
         close(inPipe[0]);
         close(inPipe[1]);
-        return false;
+        return StartStatus::Error;
     }
 
     pid_t pid = fork();
@@ -68,13 +69,48 @@ bool PrivilegedDaemon::start() {
     if (pid < 0) {
         close(inPipe[1]);
         close(outPipe[0]);
-        return false;
+        return StartStatus::Error;
+    }
+
+    // Wait for the privileged helper to confirm it is running as root.
+    const std::string readyMarker(kReadyMarker);
+    std::string readyBuf;
+    char chunk[256];
+    bool ready = false;
+
+    for (;;) {
+        ssize_t n = read(outPipe[0], chunk, sizeof(chunk));
+        if (n < 0) {
+            if (errno == EINTR) continue;
+            break;
+        }
+        if (n == 0) break;
+
+        readyBuf.append(chunk, static_cast<size_t>(n));
+        if (readyBuf.find(readyMarker) != std::string::npos) {
+            ready = true;
+            break;
+        }
+        if (readyBuf.size() > 4096) {
+            readyBuf.erase(0, readyBuf.size() - readyMarker.size());
+        }
+    }
+
+    if (!ready) {
+        close(inPipe[1]);
+        close(outPipe[0]);
+        int status = 0;
+        while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
+        if (WIFEXITED(status) && WEXITSTATUS(status) == 126) {
+            return StartStatus::Cancelled;
+        }
+        return StartStatus::Error;
     }
 
     m_inFd  = inPipe[1];
     m_outFd = outPipe[0];
     m_pid   = pid;
-    return true;
+    return StartStatus::Ok;
 }
 
 void PrivilegedDaemon::stop() {
@@ -129,15 +165,15 @@ int PrivilegedDaemon::run(const std::string &shellCommand,
 
         size_t pos = buf.find(marker);
         if (pos != std::string::npos) {
-            std::string out = buf.substr(0, pos);
-            if (!out.empty() && sink) sink(out);
-
             size_t eol = buf.find('\n', pos);
-            std::string num = (eol != std::string::npos)
-                ? buf.substr(pos + marker.size(), eol - (pos + marker.size()))
-                : buf.substr(pos + marker.size());
-            code = std::atoi(num.c_str());
-            break;
+            if (eol != std::string::npos) {
+                std::string out = buf.substr(0, pos);
+                if (!out.empty() && sink) sink(out);
+
+                std::string num = buf.substr(pos + marker.size(), eol - (pos + marker.size()));
+                code = std::atoi(num.c_str());
+                break;
+            }
         }
 
         size_t keep = marker.size() + 16;

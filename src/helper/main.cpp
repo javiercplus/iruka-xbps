@@ -58,6 +58,13 @@ int main() {
     sigaction(SIGINT, &sa, nullptr);
     signal(SIGPIPE, SIG_IGN);
 
+    if (geteuid() != 0) return 1;
+
+    static constexpr char kReady[] = "__IRUKA_READY__\n";
+    if (!writeAll(STDOUT_FILENO, kReady, sizeof(kReady) - 1)) {
+        return 1;
+    }
+
     for (;;) {
         std::string cmd;
         if (!readLine(STDIN_FILENO, cmd)) break;

@@ -531,3 +531,29 @@ msgstr "Repositorios guardados correctamente."
 #: src/gui/repository_editor.cpp:335
 msgid "Failed to save repositories."
 msgstr "No se pudieron guardar los repositorios."
+
+#: src/main.cpp:51
+msgid "Error: pkexec not found. Root privileges are required."
+msgstr "Error: no se encontró pkexec. Se requieren privilegios de root."
+
+#: src/main.cpp:54
+msgid "pkexec was not found. Root privileges are required to run Iruka-xbps."
+msgstr ""
+"No se encontró pkexec. Se requieren privilegios de root para ejecutar Iruka-"
+"xbps."
+
+#: src/main.cpp:55 src/main.cpp:72
+msgid "Authentication Error"
+msgstr "Error de autenticación"
+
+#: src/main.cpp:71
+msgid "Root authentication failed. Please try again."
+msgstr "Falló la autenticación de root. Por favor, inténtelo de nuevo."
+
+#: src/main.cpp:73
+msgid "Quit"
+msgstr "Salir"
+
+#: src/main.cpp:74
+msgid "Retry"
+msgstr "Reintentar"

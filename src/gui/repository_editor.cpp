@@ -60,8 +60,7 @@ bool confirmPkexecPrivileges(GtkWindow *parent) {
   if (response != GTK_RESPONSE_ACCEPT) return false;
 
   PrivilegedDaemon::instance().stop();
-  PrivilegedDaemon::instance().start();
-  return true;
+  return PrivilegedDaemon::instance().start();
 }
 
 }
