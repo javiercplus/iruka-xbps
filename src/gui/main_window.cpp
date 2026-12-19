@@ -55,7 +55,14 @@ void MainWindow::reloadUi() {
 
     g_signal_handlers_disconnect_by_func(m_window, (gpointer)G_CALLBACK(gtk_main_quit), nullptr);
     gtk_widget_destroy(m_window);
-    if (m_progressDialog) gtk_widget_destroy(m_progressDialog);
+    if (m_progressDialog) {
+        gtk_widget_destroy(m_progressDialog);
+        m_progressDialog = nullptr;
+        m_progressScroll = nullptr;
+        m_progressView = nullptr;
+        m_progressBuffer = nullptr;
+        m_progressEndMark = nullptr;
+    }
     if (m_popupMenu) {
         gtk_widget_destroy(m_popupMenu);
         m_popupMenu = nullptr;

@@ -81,6 +81,7 @@ private:
   void setTransactionRunning(bool running);
   void buildProgressDialog();
   void onCancelProgress();
+  void scrollProgressToEnd();
   void toggleDetails();
 
   static void cb_menu_all(GtkWidget *w, gpointer d);
@@ -173,11 +174,13 @@ private:
   GtkWidget *m_progressDialog = nullptr;
   GtkWidget *m_progressLabel;
   GtkWidget *m_progressBar;
-  GtkWidget *m_progressExpander;
-  GtkWidget *m_progressView;
-  GtkTextBuffer *m_progressBuffer;
+  GtkWidget *m_progressScroll = nullptr;
+  GtkWidget *m_progressView = nullptr;
+  GtkTextBuffer *m_progressBuffer = nullptr;
+  GtkTextMark *m_progressEndMark = nullptr;
   GtkWidget *m_progressButton;
   guint m_progressTimerId = 0;
+  bool m_progressCarriageReturn = false;
 
   std::atomic<int> m_activeChild{0};
   std::atomic<bool> m_cancelRequested{false};

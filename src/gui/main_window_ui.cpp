@@ -4,6 +4,7 @@
 #include "constants.h"
 #include "category.h"
 #include "i18n.h"
+#include "theme.h"
 
 
 void MainWindow::buildUi() {
@@ -512,11 +513,13 @@ void MainWindow::buildStatusBar() {
 
 void MainWindow::buildProgressDialog() {
     m_progressDialog = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+    gtk_window_set_type_hint(GTK_WINDOW(m_progressDialog), GDK_WINDOW_TYPE_HINT_DIALOG);
     gtk_window_set_title(GTK_WINDOW(m_progressDialog), _(IRUKA_APP_NAME));
     gtk_window_set_transient_for(GTK_WINDOW(m_progressDialog), GTK_WINDOW(m_window));
     gtk_window_set_modal(GTK_WINDOW(m_progressDialog), TRUE);
     gtk_window_set_position(GTK_WINDOW(m_progressDialog), GTK_WIN_POS_CENTER_ON_PARENT);
-    gtk_window_set_default_size(GTK_WINDOW(m_progressDialog), 420, 220);
+    gtk_window_set_resizable(GTK_WINDOW(m_progressDialog), TRUE);
+    gtk_window_set_default_size(GTK_WINDOW(m_progressDialog), 560, 360);
     g_signal_connect(m_progressDialog, "delete-event",
         G_CALLBACK(cb_progress_delete), this);
 
@@ -528,29 +531,52 @@ void MainWindow::buildProgressDialog() {
     gtk_container_add(GTK_CONTAINER(m_progressDialog), vbox);
 
     m_progressLabel = gtk_label_new("");
-    gtk_label_set_xalign(GTK_LABEL(m_progressLabel), 0.0);
+    gtk_label_set_xalign(GTK_LABEL(m_progressLabel), 0.0f);
+    gtk_label_set_ellipsize(GTK_LABEL(m_progressLabel), PANGO_ELLIPSIZE_END);
+    gtk_label_set_max_width_chars(GTK_LABEL(m_progressLabel), 64);
     gtk_box_pack_start(GTK_BOX(vbox), m_progressLabel, FALSE, FALSE, 0);
 
     m_progressBar = gtk_progress_bar_new();
+    gtk_widget_set_hexpand(m_progressBar, TRUE);
     gtk_box_pack_start(GTK_BOX(vbox), m_progressBar, FALSE, FALSE, 0);
 
-    m_progressExpander = gtk_expander_new(_("Show details"));
-    gtk_box_pack_start(GTK_BOX(vbox), m_progressExpander, TRUE, TRUE, 0);
-
-    GtkWidget *scroll = gtk_scrolled_window_new(nullptr, nullptr);
-    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll),
+    m_progressScroll = gtk_scrolled_window_new(nullptr, nullptr);
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(m_progressScroll),
         GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
-    gtk_widget_set_size_request(scroll, 380, 160);
+    gtk_scrolled_window_set_shadow_type(GTK_SCROLLED_WINDOW(m_progressScroll),
+        GTK_SHADOW_IN);
+    gtk_scrolled_window_set_overlay_scrolling(GTK_SCROLLED_WINDOW(m_progressScroll), FALSE);
+    gtk_scrolled_window_set_min_content_width(GTK_SCROLLED_WINDOW(m_progressScroll), 460);
+    gtk_scrolled_window_set_min_content_height(GTK_SCROLLED_WINDOW(m_progressScroll), 220);
+    gtk_widget_set_hexpand(m_progressScroll, TRUE);
+    gtk_widget_set_vexpand(m_progressScroll, TRUE);
+    gtk_style_context_add_class(
+        gtk_widget_get_style_context(m_progressScroll), "iruka-log-scroll");
 
     m_progressBuffer = gtk_text_buffer_new(nullptr);
     m_progressView   = gtk_text_view_new_with_buffer(m_progressBuffer);
     g_object_unref(m_progressBuffer);
     gtk_text_view_set_editable(GTK_TEXT_VIEW(m_progressView), FALSE);
-    gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(m_progressView), GTK_WRAP_CHAR);
     gtk_text_view_set_cursor_visible(GTK_TEXT_VIEW(m_progressView), FALSE);
+    gtk_text_view_set_monospace(GTK_TEXT_VIEW(m_progressView), TRUE);
+    gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(m_progressView), GTK_WRAP_WORD_CHAR);
+    gtk_text_view_set_top_margin(GTK_TEXT_VIEW(m_progressView), 6);
+    gtk_text_view_set_bottom_margin(GTK_TEXT_VIEW(m_progressView), 6);
+    gtk_text_view_set_left_margin(GTK_TEXT_VIEW(m_progressView), 8);
+    gtk_text_view_set_right_margin(GTK_TEXT_VIEW(m_progressView), 8);
+    gtk_widget_set_hexpand(m_progressView, TRUE);
+    gtk_widget_set_vexpand(m_progressView, TRUE);
+    gtk_style_context_add_class(
+        gtk_widget_get_style_context(m_progressView), "iruka-log-view");
 
-    gtk_container_add(GTK_CONTAINER(scroll), m_progressView);
-    gtk_container_add(GTK_CONTAINER(m_progressExpander), scroll);
+    GtkTextIter endIter;
+    gtk_text_buffer_get_end_iter(m_progressBuffer, &endIter);
+    m_progressEndMark = gtk_text_buffer_create_mark(m_progressBuffer, "end", &endIter, FALSE);
+
+    gtk_container_add(GTK_CONTAINER(m_progressScroll), m_progressView);
+    gtk_box_pack_start(GTK_BOX(vbox), m_progressScroll, TRUE, TRUE, 0);
+
+    theme::applyLogViewStyle(m_progressView);
 
     GtkWidget *btnBox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
     gtk_widget_set_halign(btnBox, GTK_ALIGN_END);
